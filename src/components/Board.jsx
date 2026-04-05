@@ -1,32 +1,85 @@
-import {useState} from 'react';
-import Task from './Task';
+import { useEffect } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import Task from "./Task";
+import { addTask, deleteTask, updateStatus, editTask, cloneTask } from "../reducers/index";
 
 const Board = () => {
 
-  const [totalTasks, setTotalTasks] = useState(2);
-  
+const tasks = useSelector(state => state.tasks?.tasks || []);
+  const dispatch = useDispatch();
 
-  const increment = () => {
-    
-    setTimeout(() => {
-      // a blocking process that should run before we increment totalTasks value
-      // this is commented out for the assignment , but we need it to be here
-      // blockingFunction()
-      
-      setTotalTasks(totalTasks + 1);
-    }, 500);
+  
+  useEffect(() => {
+    const stored = JSON.parse(localStorage.getItem("tasks")) || [];
+    stored.forEach(task => dispatch(addTask(task)));
+  }, [dispatch]);
+
+
+  useEffect(() => {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+  }, [tasks]);
+
+
+  const createTask = () => {
+    const newTask = {
+      id: Date.now(),
+      title: `Task #${tasks.length + 1}`,
+      status: "todo"
+    };
+
+    dispatch(addTask(newTask));
   };
- 
+
+  
+  const handleDelete = (id) => {
+    dispatch(deleteTask(id));
+  };
+
+
+  const handleStatus = (id, status) => {
+    dispatch(updateStatus(id, status));
+  };
+
+  
+  const handleEdit = (id, title) => {
+    dispatch(editTask(id, title));
+  };
+
+  
+  const handleClone = () => {
+    if (tasks.length === 0) return;
+
+    const lastTask = tasks[tasks.length - 1];
+
+    const newTask = {
+      ...lastTask,
+      id: Date.now()
+    };
+
+    dispatch(cloneTask(newTask));
+  };
+
   return (
     <div className="container">
-      <h2>Tasks ({totalTasks})</h2>
-      <button>Clone Task</button>
-      <button onClick={increment}>Create Task</button>
+
+      <h2>Tasks ({tasks.length})</h2>
+
+      <button onClick={handleClone}>Clone Task</button>
+      <button onClick={createTask}>Create Task</button>
+
       <ul>
-      {Array.from(Array(totalTasks).keys()).map((i) => (
-        <li key={i}><Task id={i}/></li>
-      ))}
+        {tasks.map((task) => (
+          <li key={task.id}>
+            <Task 
+              task={task}
+              deleteTask={handleDelete}
+              updateStatus={handleStatus}
+              editTask={handleEdit}
+            />
+          </li>
+        ))}
       </ul>
+
     </div>
   );
 };
